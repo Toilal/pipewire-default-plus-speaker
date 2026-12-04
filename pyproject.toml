@@ -1,0 +1,55 @@
+[project]
+name = "pipewire-default-plus-speaker"
+version = "0.1.0"
+description = "PipeWire virtual sink that duplicates audio to the default sink and an auto-discovered speaker."
+authors = [{ name = "Rémi Alvergnat", email = "toilal.dev@gmail.com" }]
+license = "MIT"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/Toilal/pipewire-default-plus-speaker"
+
+[project.scripts]
+default-plus-speaker-sink = "pipewire_default_plus_speaker.cli:main"
+
+[build-system]
+requires = ["poetry-core>=2.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+packages = [{ include = "pipewire_default_plus_speaker", from = "src" }]
+
+[tool.poetry.group.dev.dependencies]
+black = "^25.0"
+ruff = "^0.14"
+mypy = "^1.18"
+pre-commit = "^4.3"
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src"]
+
+[tool.ruff.lint]
+# E/W: pycodestyle, F: pyflakes, I: isort, UP: pyupgrade, B: bugbear,
+# SIM: simplify, RUF: ruff-specific. Skip rules that conflict with black
+# (E501 line-length is owned by black).
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_configs = true
+warn_unreachable = true
+# subprocess.Popen, json, etc. are typed in stdlib; no external libs.
+files = ["src"]

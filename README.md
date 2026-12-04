@@ -85,7 +85,28 @@ application's properties (most reliable: `application.process.binary`).
   *Why:* the sink monitor port carries pre-volume audio, so the mirror
   loopback always feeds the speaker at the original level.
 * The speaker's own volume is controlled independently through GNOME /
-  `pavucontrol` / `wpctl` on the real speaker sink, just like before.
+  `pavucontrol` / `wpctl` on the real speaker sink, just like before —
+  unless `mirror_volume` is set (see below).
+
+## Configuration
+
+Optional, in `~/.config/pipewire-default-plus-speaker/config.toml` — copy
+[`examples/config.toml`](examples/config.toml) as a starting point and
+restart the service after editing.
+
+* `mirror_volume` (disabled by default) — volume forced on the speaker
+  while it only plays the mirrored audio, i.e. while another output such
+  as a headset is the default sink. Same scale as GNOME / `wpctl`
+  (`1.0` = 100 %). The default sink keeps its own volume and still plays
+  the mirrored streams. Your speaker volume is saved beforehand and
+  restored as soon as the speaker becomes the default again or the
+  service stops (it survives a crash: the saved value lives in
+  `~/.local/state/pipewire-default-plus-speaker/speaker-volume.json`).
+  *Why the speaker sink itself:* its volume is applied by the hardware
+  mixer at the end of the chain, so a gain on the mirror stream could
+  only boost the signal by clipping it.
+* `[[rules]]` — which client streams are retargeted to the combine sink.
+  The built-in default routes Slack notifications; see the example file.
 
 ## Uninstall
 

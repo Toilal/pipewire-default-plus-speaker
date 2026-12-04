@@ -1,0 +1,40 @@
+# Example configuration for default-plus-speaker-sink.
+#
+# Drop this file at ~/.config/pipewire-default-plus-speaker/config.toml
+# and restart the service. Every key is optional.
+
+# Volume forced on the speaker while it only plays the mirrored audio,
+# i.e. while another output (typically a headset) is the default sink.
+# Same scale as GNOME / wpctl (1.0 = 100 %). Your own speaker volume is
+# restored when the speaker becomes the default again or the service
+# stops. The default sink volume is never touched. Disabled when absent.
+#
+# mirror_volume = 1.0
+
+# Stream routing rules. When the `rules` key is absent, the built-in
+# defaults apply (they route Slack notifications to the combine sink);
+# `rules = []` disables routing.
+#
+# Each [[rules]] entry has:
+#   - target: the node.name of the sink to retarget the stream to
+#   - match: an AND-set of PipeWire property values that the stream
+#     must carry to qualify. Values are matched literally.
+#
+# To discover the property values to match on, inspect a live stream:
+#
+#   pw-dump | jq '.[] | select(.info.props["application.process.binary"] == "slack") | .info.props'
+#
+# Streams that already carry an explicit target (target.object or
+# node.target) are never overwritten — manual user selections win.
+
+# Route Slack notifications (Web Audio, node.latency = 1024/48000)
+# to the combine sink. WebRTC streams used by huddles/calls run at
+# 512/48000 and are intentionally not matched, so call audio stays
+# on the system default sink (typically your headset).
+[[rules]]
+target = "default_plus_speaker"
+
+[rules.match]
+"application.process.binary" = "slack"
+"node.latency" = "1024/48000"
+"media.class" = "Stream/Output/Audio"
