@@ -2,9 +2,9 @@
 #
 # Install the `default-plus-speaker-sink` user service.
 #
-# Builds the Python wheel via Poetry, installs it into the user
-# site (which drops the CLI script at ~/.local/bin/), then enables
-# the systemd user unit.
+# Installs the package as a uv tool (isolated environment, CLI script
+# in uv's tool bin directory, usually ~/.local/bin/), then enables the
+# systemd user unit pointing at that script.
 
 set -euo pipefail
 
@@ -24,28 +24,26 @@ require pw-dump    "Install the 'pipewire' package."
 require pw-metadata "Install the 'pipewire' package."
 require pw-mon     "Install the 'pipewire' package."
 require wpctl      "Install the 'wireplumber' package."
-require python3    "Install python3 >= 3.10."
-require pip        "Install python3-pip."
-require poetry     "Install Poetry (https://python-poetry.org/docs/#installation)."
+require uv         "Install uv (https://docs.astral.sh/uv/getting-started/installation/)."
 require systemctl  "systemd is required."
 
 cd "$SCRIPT_DIR"
 
-echo "Building wheel..."
-rm -rf dist/
-poetry build -f wheel
-
-echo "Installing into user site..."
-# --force-reinstall handles upgrades cleanly; --no-deps because we
-# have no runtime deps (stdlib only) and we don't want pip resolving
-# anything system-wide.
-pip install --user --force-reinstall --no-deps dist/*.whl
+echo "Installing with uv..."
+# --reinstall rebuilds from the working tree even when the version is
+# unchanged; --force takes over an executable left by a previous
+# pip-based install.
+uv tool install --reinstall --force "$SCRIPT_DIR"
+BIN_DIR="$(uv tool dir --bin)"
 
 mkdir -p "$UNIT_DEST"
-install -m 644 "$SCRIPT_DIR/systemd/$SERVICE_NAME" "$UNIT_DEST/"
+sed "s|^ExecStart=.*|ExecStart=$BIN_DIR/default-plus-speaker-sink|" \
+    "$SCRIPT_DIR/systemd/$SERVICE_NAME" > "$UNIT_DEST/$SERVICE_NAME"
+chmod 644 "$UNIT_DEST/$SERVICE_NAME"
 
 systemctl --user daemon-reload
-systemctl --user enable --now "$SERVICE_NAME"
+systemctl --user enable "$SERVICE_NAME"
+systemctl --user restart "$SERVICE_NAME"
 
 echo
 echo "Installed default-plus-speaker-sink and enabled $SERVICE_NAME."

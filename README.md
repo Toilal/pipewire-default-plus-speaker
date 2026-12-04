@@ -49,7 +49,8 @@ time.
 
 * PipeWire 1.x
 * WirePlumber 0.5+
-* Python 3.10+
+* [uv](https://docs.astral.sh/uv/) (provides Python 3.11+ if the system
+  one is older)
 * CLI tools `pw-dump`, `pw-metadata`, `pw-mon`, `pw-loopback`, `wpctl`
   (shipped with the `pipewire` / `wireplumber` packages).
 
@@ -64,8 +65,10 @@ cd pipewire-default-plus-speaker
 ./install.sh
 ```
 
-This drops the script in `~/.local/bin/` and the systemd user unit in
-`~/.config/systemd/user/`, then enables and starts the service.
+This installs the package as a uv tool (`uv tool install`, script in
+`~/.local/bin/`), drops the systemd user unit in `~/.config/systemd/user/`,
+then enables and (re)starts the service. Re-run it after pulling to
+upgrade.
 
 ## Usage
 

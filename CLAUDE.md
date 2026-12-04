@@ -40,8 +40,9 @@ install.sh / uninstall.sh
 ```
 
 The Poetry script entry point `default-plus-speaker-sink` (declared
-in `pyproject.toml`) is what the systemd unit invokes — pip drops it
-in `~/.local/bin/` at install time.
+in `pyproject.toml`) is what the systemd unit invokes — `uv tool
+install` drops it in `uv tool dir --bin` (usually `~/.local/bin/`), and
+`install.sh` rewrites the unit's `ExecStart` to that path.
 
 ## Commands
 
@@ -49,8 +50,8 @@ Runtime deps: stdlib only. Dev deps managed by Poetry (black, ruff,
 mypy, pre-commit).
 
 ```bash
-./install.sh        # poetry build + pip install --user, then enables the unit.
-./uninstall.sh      # disables the unit, pip uninstall.
+./install.sh        # uv tool install (reinstall), then enables + restarts the unit.
+./uninstall.sh      # disables the unit, uv tool uninstall.
 
 # Dev install (creates .venv with dev deps + installs hooks):
 poetry install --with dev
@@ -61,10 +62,8 @@ systemctl --user stop default-plus-speaker-sink.service
 poetry run python -m pipewire_default_plus_speaker  # foreground, Ctrl-C to stop
 systemctl --user start default-plus-speaker-sink.service
 
-# Or rebuild + reinstall the wheel after edits:
-poetry build -f wheel
-pip install --user --force-reinstall --no-deps dist/*.whl
-systemctl --user restart default-plus-speaker-sink.service
+# Or reinstall after edits (rebuilds and restarts the service):
+./install.sh
 
 # Quality (also runs in pre-commit hooks):
 poetry run black src/
@@ -76,8 +75,9 @@ journalctl --user -u default-plus-speaker-sink.service -f
 ```
 
 Required CLI tools (checked by `install.sh`): `pw-dump`,
-`pw-metadata`, `pw-mon`, `pw-loopback`, `wpctl`, `poetry`, `pip`.
-Python ≥ 3.11 (for `tomllib` in stdlib).
+`pw-metadata`, `pw-mon`, `pw-loopback`, `wpctl`, `uv`. Python ≥ 3.11
+(for `tomllib` in stdlib) — uv fetches one if the system Python is
+older. Poetry is only needed for the dev environment.
 
 ## Architecture (the parts that aren't obvious from one file)
 

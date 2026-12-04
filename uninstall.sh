@@ -10,6 +10,6 @@ systemctl --user disable --now "$SERVICE_NAME" 2>/dev/null || true
 rm -f "$HOME/.config/systemd/user/$SERVICE_NAME"
 systemctl --user daemon-reload
 
-pip uninstall -y pipewire-default-plus-speaker 2>/dev/null || true
+uv tool uninstall pipewire-default-plus-speaker 2>/dev/null || true
 
 echo "Uninstalled default-plus-speaker-sink and $SERVICE_NAME."
