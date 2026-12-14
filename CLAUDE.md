@@ -236,3 +236,5 @@ Tool configurations live in `[tool.black]`, `[tool.ruff]`,
 `[tool.mypy]` sections of `pyproject.toml`. The mypy `files = ["src"]`
 setting scopes type checking to the package — examples and scripts
 are not covered.
+
+Decisions taken on this repository's issues are in `.pacenotes/decisions/`, one file each: read those about what you change, and ask before going against one. <!-- pacenotes:decisions -->
