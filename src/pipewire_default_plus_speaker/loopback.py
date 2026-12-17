@@ -33,6 +33,7 @@ class State:
     rules: list[Rule] = field(default_factory=list)
     routed_streams: set[int] = field(default_factory=set)
     mirror_volume: float | None = None
+    mirror_unmute: bool = False
     saved_speaker_volume: SavedVolume | None = None
 
 

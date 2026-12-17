@@ -64,11 +64,11 @@ def node_id_by_name(dump: list[PwObject], node_name: str) -> int | None:
     return None
 
 
-def get_volume(node_id: int) -> float | None:
-    """Read a node volume on the ``wpctl`` / GNOME scale (``1.0`` = 100 %)."""
+def get_volume(node_id: int) -> tuple[float, bool] | None:
+    """Read volume and mute status on the ``wpctl`` / GNOME scale (``1.0`` = 100 %)."""
     proc = run(["wpctl", "get-volume", str(node_id)])
     match = _WPCTL_VOLUME_RE.search(proc.stdout) if proc.returncode == 0 else None
-    return float(match.group("volume")) if match else None
+    return (float(match.group("volume")), "[MUTED]" in proc.stdout) if match else None
 
 
 def list_sink_names(dump: list[PwObject]) -> set[str]:

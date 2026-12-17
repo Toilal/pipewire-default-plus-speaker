@@ -45,12 +45,17 @@ VOLUME_TOLERANCE = 0.005
 class SavedVolume:
     sink: str
     volume: float
+    restore_mute: bool = False
 
 
 def load_saved_volume() -> SavedVolume | None:
     try:
         data = json.loads(SAVED_VOLUME_PATH.read_text())
-        return SavedVolume(sink=str(data["sink"]), volume=float(data["volume"]))
+        return SavedVolume(
+            sink=str(data["sink"]),
+            volume=float(data["volume"]),
+            restore_mute=data.get("restore_mute") is True,
+        )
     except FileNotFoundError:
         return None
     except (OSError, ValueError, TypeError, KeyError) as exc:
@@ -77,6 +82,14 @@ def _set_volume(node_id: int, volume: float) -> bool:
     return True
 
 
+def _set_mute(node_id: int, muted: bool) -> bool:
+    proc = run(["wpctl", "set-mute", str(node_id), "1" if muted else "0"])
+    if proc.returncode != 0:
+        logger.warning("set mute of node %d failed: %s", node_id, proc.stderr.strip())
+        return False
+    return True
+
+
 def reconcile_speaker_volume(state: State, dump: list[PwObject]) -> None:
     forced_sink = (
         state.mirror_target
@@ -84,27 +97,39 @@ def reconcile_speaker_volume(state: State, dump: list[PwObject]) -> None:
         else None
     )
     saved = state.saved_speaker_volume
-    if saved is not None and saved.sink != forced_sink:
+    if saved is not None and (
+        saved.sink != forced_sink or (saved.restore_mute and not state.mirror_unmute)
+    ):
         restore_speaker_volume(state, dump)
+        if state.saved_speaker_volume is not None:
+            return
+        saved = None
     if forced_sink is None or state.mirror_volume is None:
         return
 
     node_id = node_id_by_name(dump, forced_sink)
-    current = get_volume(node_id) if node_id is not None else None
-    if node_id is None or current is None:
+    levels = get_volume(node_id) if node_id is not None else None
+    if node_id is None or levels is None:
         return
-    if state.saved_speaker_volume is None:
-        state.saved_speaker_volume = SavedVolume(sink=forced_sink, volume=current)
+    current, muted = levels
+    if saved is None or (state.mirror_unmute and muted and not saved.restore_mute):
+        state.saved_speaker_volume = SavedVolume(
+            sink=forced_sink,
+            volume=current if saved is None else saved.volume,
+            restore_mute=state.mirror_unmute and muted,
+        )
         _persist(state.saved_speaker_volume)
-    if abs(current - state.mirror_volume) > VOLUME_TOLERANCE and _set_volume(
-        node_id, state.mirror_volume
-    ):
+    if abs(current - state.mirror_volume) > VOLUME_TOLERANCE:
+        if not _set_volume(node_id, state.mirror_volume):
+            return
         logger.info(
             "forced %s volume %.2f → %.2f while mirroring",
             forced_sink,
             current,
             state.mirror_volume,
         )
+    if state.mirror_unmute and muted and _set_mute(node_id, False):
+        logger.info("unmuted %s while mirroring", forced_sink)
 
 
 def restore_speaker_volume(state: State, dump: list[PwObject]) -> None:
@@ -116,7 +141,9 @@ def restore_speaker_volume(state: State, dump: list[PwObject]) -> None:
     if saved is None:
         return
     node_id = node_id_by_name(dump, saved.sink)
-    if node_id is None or not _set_volume(node_id, saved.volume):
+    if node_id is None or (saved.restore_mute and not _set_mute(node_id, True)):
+        return
+    if not _set_volume(node_id, saved.volume):
         return
     logger.info("restored %s volume → %.2f", saved.sink, saved.volume)
     state.saved_speaker_volume = None

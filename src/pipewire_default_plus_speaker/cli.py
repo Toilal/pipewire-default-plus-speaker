@@ -32,6 +32,7 @@ def main() -> int:
     state = State(
         rules=config.rules,
         mirror_volume=config.mirror_volume,
+        mirror_unmute=config.mirror_unmute,
         saved_speaker_volume=load_saved_volume(),
     )
 

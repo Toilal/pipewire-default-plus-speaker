@@ -10,6 +10,9 @@
 # stops. The default sink volume is never touched. Disabled when absent.
 #
 # mirror_volume = 1.0
+# Also override speaker mute while mirroring, even between notifications.
+# Requires mirror_volume. Restores the initial mute on stop.
+# mirror_unmute = true
 
 # Stream routing rules. When the `rules` key is absent, the built-in
 # defaults apply (they route Slack notifications to the combine sink);

@@ -29,6 +29,7 @@ CONFIG_PATH = Path.home() / ".config" / "pipewire-default-plus-speaker" / "confi
 class Config:
     rules: list[Rule]
     mirror_volume: float | None = None
+    mirror_unmute: bool = False
 
 
 def load_config() -> Config:
@@ -42,12 +43,17 @@ def load_config() -> Config:
         logger.warning("config unreadable, using defaults: %s", exc)
         return Config(rules=list(DEFAULT_RULES))
 
-    config = Config(rules=_parse_rules(data), mirror_volume=_parse_mirror_volume(data))
+    config = Config(
+        rules=_parse_rules(data),
+        mirror_volume=_parse_mirror_volume(data),
+        mirror_unmute=data.get("mirror_unmute") is True,
+    )
     logger.info(
-        "loaded config from %s: %d routing rule(s), mirror_volume=%s",
+        "loaded config from %s: %d routing rule(s), mirror_volume=%s, mirror_unmute=%s",
         CONFIG_PATH,
         len(config.rules),
         config.mirror_volume,
+        config.mirror_unmute,
     )
     return config
 

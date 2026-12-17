@@ -108,6 +108,11 @@ restart the service after editing.
   *Why the speaker sink itself:* its volume is applied by the hardware
   mixer at the end of the chain, so a gain on the mirror stream could
   only boost the signal by clipping it.
+* `mirror_unmute = true` (disabled by default) — with `mirror_volume`,
+  keep the speaker unmuted for the entire time the mirror runs, including
+  between notifications. This overrides manual muting of the speaker and
+  affects any other audio sent directly to it. If the speaker was muted
+  before mirroring, the service mutes it again when the mirror stops.
 * `[[rules]]` — which client streams are retargeted to the combine sink.
   The built-in default routes Slack notifications; see the example file.
 
